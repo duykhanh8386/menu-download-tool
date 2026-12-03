@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trung tâm tải phần mềm</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--text:#1e1b3a;--muted:#6b7280;--line:#dfe3ee;--accent:#5b4bd5}
+[data-theme=dark]{--bg:#0f1220;--card:#181c30;--text:#e8e9f5;--muted:#9aa0b8;--line:#2a2f4a;--accent:#8b7cff}
+*{box-sizing:border-box}
+body{margin:0;font-family:Segoe UI,system-ui,sans-serif;background:var(--bg);color:var(--text)}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 28px;background:var(--card);border-bottom:1px solid var(--line)}
+header h1{font-size:18px;margin:0}
+button.tg{background:none;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:6px 12px;cursor:pointer}
+main{max-width:1100px;margin:0 auto;padding:24px}
+.sub{color:var(--muted);margin:0 0 14px}
+#q{width:100%;max-width:340px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);margin-bottom:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative}
+.top{height:70px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 25%,transparent),transparent)}
+.ver{position:absolute;top:12px;right:14px;font-size:12px;color:var(--muted);background:var(--card);border:1px solid var(--line);padding:2px 8px;border-radius:6px}
+.ic{width:56px;height:56px;border-radius:14px;margin:-28px 0 0 18px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:24px;background:var(--c);box-shadow:0 4px 12px #0003;overflow:hidden}
+.ic img{width:100%;height:100%;object-fit:cover}
+.body{padding:12px 18px 18px}
+.body h3{margin:6px 0 4px;font-size:16px}
+.body p{margin:0 0 14px;color:var(--muted);font-size:13px;min-height:18px}
+a.dl{display:inline-block;text-decoration:none;color:#fff;background:var(--accent);padding:8px 16px;border-radius:9px;font-size:14px}
+a.dl.off{background:var(--line);color:var(--muted);pointer-events:none}
+.meta{font-size:12px;color:var(--muted);margin-top:10px}
+</style>
+</head>
+<body>
+<header><h1>Trung tâm tải phần mềm</h1><button class="tg" id="tg">Sáng/Tối</button></header>
+<main>
+  <p class="sub">Danh sách tool và link tải bản mới nhất.</p>
+  <input id="q" placeholder="Tìm kiếm...">
+  <div class="grid" id="grid"></div>
+</main>
+<script src="products.js"></script>
+<script>
+const root=document.documentElement;
+root.dataset.theme=localStorage.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');
+document.getElementById('tg').onclick=()=>{root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';localStorage.theme=root.dataset.theme};
+const grid=document.getElementById('grid'),cards=[];
+function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+PRODUCTS.forEach(p=>{
+  const el=document.createElement('div');el.className='card';el.style.setProperty('--c',p.color||'#6d5bd0');
+  const icon=p.icon?`<img src="${esc(p.icon)}" alt="">`:esc(p.name[0]);
+  el.innerHTML=`<div class="top"></div><span class="ver">${p.version?'v'+esc(p.version.replace(/^v/,'')):'—'}</span>
+  <div class="ic">${icon}</div><div class="body"><h3>${esc(p.name)}</h3><p>${esc(p.desc)}</p>
+  <a class="dl ${p.url?'':'off'}" href="${esc(p.url||'#')}">⬇ Tải xuống</a><div class="meta"></div></div>`;
+  grid.appendChild(el);cards.push({p,el});
+  if(p.repo){
+    fetch(`https://api.github.com/repos/${p.repo}/releases/latest`).then(r=>r.json()).then(r=>{
+      if(!r.tag_name)return;
+      const a=(r.assets||[]).find(x=>p.asset?x.name===p.asset:/\.(exe|msi)$/i.test(x.name));
+      const link=el.querySelector('a.dl');link.href=a?a.browser_download_url:r.html_url;link.classList.remove('off');
+      el.querySelector('.ver').textContent=r.tag_name;
+      el.querySelector('.meta').textContent='Cập nhật: '+new Date(r.published_at).toLocaleDateString('vi-VN')+(a?' • '+(a.size/1048576).toFixed(0)+' MB':'');
+    }).catch(()=>{const l=el.querySelector('a.dl');l.href=`https://github.com/${p.repo}/releases/latest`;l.classList.remove('off')});
+  }
+});
+document.getElementById('q').oninput=e=>{const k=e.target.value.toLowerCase();cards.forEach(c=>c.el.style.display=(c.p.name+c.p.desc).toLowerCase().includes(k)?'':'none')};
+</script>
+</body>
+</html>
